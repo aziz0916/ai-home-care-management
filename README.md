@@ -162,7 +162,7 @@ Android Emulator 連接本機 NocoBase 時，可使用 `http://10.0.2.2:13001`�
 ## Roadmap
 
 ### v1.2.0
-- 服務排程管理與 FlutterFlow「我的今日服務」
+- [x] 服務排程管理、服務狀態更新與 FlutterFlow「服務排程清單」
 - 血壓、脈搏、體溫等生命徵象紀錄
 - 督導審核 AI 摘要、異常案件處理與結案流程
 
