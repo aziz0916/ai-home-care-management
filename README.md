@@ -22,12 +22,28 @@
 
 ```mermaid
 flowchart TD
-    A[Flutter App] -->|REST API| B[NocoBase]
-    B --> C[(PostgreSQL)]
-    B -->|服務紀錄 Webhook| D[n8n]
-    D -->|摘要| E[Gemini]
-    D -->|異常通知| F[LINE Messaging API]
-    D -->|回寫摘要與通知狀態| B
+    App["照服員<br/>FlutterFlow App"]
+    Tunnel["Cloudflare Quick Tunnel<br/>NocoBase 對外網址"]
+
+    subgraph Docker["Docker Compose 開發環境"]
+        NocoBase["NocoBase<br/>REST API、資料模型與事件觸發"]
+        DB[("PostgreSQL<br/>clients、service_records")]
+        N8N["n8n<br/>AI 摘要與異常自動化"]
+        Mailpit["Mailpit<br/>測試郵件服務"]
+
+        NocoBase <--> DB
+        NocoBase -->|"新增服務紀錄事件"| N8N
+        N8N -->|"回寫 ai_summary、alert_sent"| NocoBase
+    end
+
+    Gemini["Gemini API<br/>繁體中文照護摘要"]
+    LINE["LINE Messaging API<br/>異常通知"]
+
+    App -->|"登入、查詢、新增、編輯"| Tunnel
+    Tunnel --> NocoBase
+    N8N -->|"生成摘要"| Gemini
+    Gemini -->|"摘要結果"| N8N
+    N8N -->|"fall = true 或<br/>abnormal_description 非空"| LINE
 ```
 
 ## Main Features
@@ -121,6 +137,14 @@ Android Emulator 連接本機 NocoBase 時，可使用 `http://10.0.2.2:13001`�
 
 ![Create record and records pages](docs/screenshots/create-records-320.png)
 
+## Demo Flow
+
+1. 照服員透過 FlutterFlow App 登入，選擇個案並新增服務紀錄。
+2. NocoBase 儲存資料後觸發 n8n Production Webhook。
+3. n8n 呼叫 Gemini API 生成繁體中文照護摘要，並回寫 `ai_summary`。
+4. 若 `fall = true` 或填有 `abnormal_description`，系統會透過 LINE Messaging API 發送異常通知。
+5. 通知成功後，系統更新 `alert_sent` 狀態，供後續追蹤。
+
 ## Security and Privacy
 
 - Repository 僅使用虛構測試資料。
@@ -138,9 +162,11 @@ Android Emulator 連接本機 NocoBase 時，可使用 `http://10.0.2.2:13001`�
 ## Roadmap
 
 ### v1.2.0
-- 服務排程管理與 FlutterFlow「我的今日服務」
-- 血壓、脈搏、體溫等生命徵象紀錄
-- 督導審核 AI 摘要、異常案件處理與結案流程
+- [x] 服務排程管理、服務狀態更新與 FlutterFlow「服務排程清單」
+
+### v1.3.0（規劃）
+- [ ] 血壓、脈搏、體溫等生命徵象紀錄
+- [ ] 督導審核 AI 摘要、異常案件處理與結案流程
 
 ### 後續規劃
 - 照片／附件上傳
