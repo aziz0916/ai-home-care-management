@@ -27,3 +27,30 @@
 建立僅供 n8n 使用的帳號及角色，例如 `n8n_automation`，並只授權登入、讀取服務紀錄，以及更新 `ai_summary` 和 `alert_sent`。
 
 不要在工作流程 JSON 或 Repository 中保存此帳號的密碼或登入 Token。
+
+## 服務紀錄內容版本
+
+`service_records.content_version` 為 bigint，預設值為 0，目前允許 NULL。
+
+當個案、服務日期、服務類型、服務分鐘數、備註、跌倒狀態或異常說明變更時，
+資料庫觸發器會將內容版本加 1。僅更新 AI 摘要不會觸發此加版條件。
+
+## 服務紀錄異常變更通知
+
+`service_record_alerts` 記錄跌倒狀態或異常說明的變更快照。
+
+| 欄位 | PostgreSQL 型別 | 可為 NULL | 說明 |
+| --- | --- | --- | --- |
+| `id` | bigint | 否 | 主鍵，由資料庫自動產生 |
+| `service_record_id` | bigint | 否 | 服務紀錄 ID |
+| `content_version` | bigint | 否 | 變更後的內容版本 |
+| `status` | text | 否 | 處理狀態，預設 `pending` |
+| `created_at` | timestamp with time zone | 否 | 建立時間，預設 `now()` |
+| `sent_at` | timestamp with time zone | 是 | 發送時間 |
+| `old_fall` | boolean | 是 | 變更前的跌倒狀態 |
+| `new_fall` | boolean | 是 | 變更後的跌倒狀態 |
+| `old_abnormal_description` | text | 是 | 變更前的異常說明 |
+| `new_abnormal_description` | text | 是 | 變更後的異常說明 |
+| `processing_started_at` | timestamp with time zone | 是 | 開始處理時間 |
+
+`service_record_id` 與 `content_version` 的組合具有唯一約束。
