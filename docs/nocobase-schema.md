@@ -54,3 +54,12 @@
 | `processing_started_at` | timestamp with time zone | 是 | 開始處理時間 |
 
 `service_record_id` 與 `content_version` 的組合具有唯一約束。
+
+## 異常變更通知工作流程
+
+n8n 工作流程範例位於
+`n8n/workflows/service-record-abnormal-changed.json`。
+
+匯入其他 n8n 環境後，需重新設定並指定 Webhook Header 認證、
+Postgres 連線及 LINE HTTP Custom Auth 憑證。請勿將密鑰或 Token
+寫入工作流程檔案。

@@ -1,0 +1,507 @@
+{
+  "name": "CareFlow AI_異常變更通知",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "service-record-abnormal-changed",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "62f26a95-2869-4b9e-abae-b3763aaff3d6",
+      "name": "Webhook",
+      "webhookId": "67c38d55-2809-41b5-8186-8fe7118c5b12",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "R3N6oI3I9iP0Va8g",
+          "name": "CareFlow Webhook Authentication"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c52407c9-55fc-4ee2-b0c7-8dbe5b3c23bf",
+              "leftValue": "={{ $json.body.fall === true || (typeof $json.body.abnormal_description === 'string' && $json.body.abnormal_description.trim() !== '') }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        64
+      ],
+      "id": "4a0efbd6-9e57-4d3b-9769-eb3a21fbd297",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, content_version, fall, abnormal_description\nFROM public.service_records\nWHERE id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.body.record_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        512,
+        48
+      ],
+      "id": "f3f8a39c-7a74-47de-ab57-f08fce0b26ec",
+      "name": "查詢目前服務紀錄",
+      "credentials": {
+        "postgres": {
+          "id": "GQN6ok268GaAjPWR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "99f77d9d-d87d-426d-968f-609ce0d023d5",
+              "leftValue": "={{ $json.content_version }}",
+              "rightValue": "={{ String($('Webhook').item.json.body.content_version) }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        48
+      ],
+      "id": "ef502ca0-f5e3-4549-aa8e-16bc05d9d1d9",
+      "name": "確認紀錄版本一致"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.service_record_alerts\nSET status = 'processing',\n    processing_started_at = now()\nWHERE id = $1\n  AND status = 'pending'\nRETURNING id, service_record_id, content_version, status,\n          old_fall, new_fall,\n          old_abnormal_description, new_abnormal_description,\n          processing_started_at;",
+        "options": {
+          "queryReplacement": "={{ [$json.id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1280,
+        -160
+      ],
+      "id": "a0d0469a-b7aa-44ec-8401-a678d543c784",
+      "name": "標記通知處理中",
+      "credentials": {
+        "postgres": {
+          "id": "GQN6ok268GaAjPWR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/push",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  messages: [\n    {\n      type: 'text',\n      text: $json.notification_message\n    }\n  ]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1936,
+        -176
+      ],
+      "id": "fb1a60c2-e2a6-429b-9a42-f79c7307c695",
+      "name": "發送LINE異常通知",
+      "alwaysOutputData": false,
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "xvMv61OeFl6nmyfN",
+          "name": "LINE Messaging API Push"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7b4afd1c-cacc-4e37-b1dc-f81a59d6eaa9",
+              "name": "notification_message",
+              "value": "={{\n  '【服務紀錄異常變更通知】' +\n  '\\n服務紀錄 ID：' + $json.service_record_id +\n  '\\n內容版本：' + $json.content_version +\n  '\\n跌倒狀態：' +\n    ($json.old_fall == null ? '未設定' : $json.old_fall ? '是' : '否') +\n    ' → ' +\n    ($json.new_fall == null ? '未設定' : $json.new_fall ? '是' : '否') +\n  '\\n變更前說明：' + ($json.old_abnormal_description || '無') +\n  '\\n變更後說明：' + ($json.new_abnormal_description || '無')\n}}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1728,
+        -176
+      ],
+      "id": "e7052add-c8c3-411a-8819-9611248be46d",
+      "name": "準備異常通知內容"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE public.service_record_alerts\nSET status = 'sent',\n    sent_at = now()\nWHERE id = $1\n  AND status = 'processing'\nRETURNING id, service_record_id, content_version, status, sent_at;",
+        "options": {
+          "queryReplacement": "={{ [$('標記通知處理中').item.json.id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2144,
+        -176
+      ],
+      "id": "53cb06be-9505-4ee9-b09f-dff684e6e757",
+      "name": "標記通知已發送",
+      "credentials": {
+        "postgres": {
+          "id": "GQN6ok268GaAjPWR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "801276a1-c8f9-415b-9b6c-297720de90da",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        -144
+      ],
+      "id": "18a18dee-6d42-45a4-9d01-9c41ecba86f3",
+      "name": "確認通知紀錄已建立"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0bb792d2-1308-42d5-9ed4-ba75ed77ba5b",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "processing",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1488,
+        -160
+      ],
+      "id": "e340625a-ba25-4b0c-adad-e49ffa4305ea",
+      "name": "確認通知已取得處理權"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, service_record_id, content_version, status,\n       old_fall, new_fall,\n       old_abnormal_description, new_abnormal_description\nFROM public.service_record_alerts\nWHERE service_record_id = $1\n  AND content_version = $2\n  AND status = 'pending';",
+        "options": {
+          "queryReplacement": "={{ [$('Webhook').item.json.body.record_id, $('Webhook').item.json.body.content_version] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        848,
+        -144
+      ],
+      "id": "d29e87c4-46fd-40a9-8828-96dee089b0e7",
+      "name": "查詢待發送通知快照",
+      "credentials": {
+        "postgres": {
+          "id": "GQN6ok268GaAjPWR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        176,
+        -256
+      ],
+      "id": "1acba366-06af-423d-8649-7a7744d1a750",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, service_record_id, content_version, status,\n       old_fall, new_fall,\n       old_abnormal_description, new_abnormal_description\nFROM public.service_record_alerts\nWHERE status = 'pending'\nORDER BY created_at, id\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        384,
+        -256
+      ],
+      "id": "5f13088f-ab49-44c2-bd26-8a61bb7e7104",
+      "name": "查詢待補送通知",
+      "credentials": {
+        "postgres": {
+          "id": "GQN6ok268GaAjPWR",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, service_record_id, content_version,\n       processing_started_at\nFROM public.service_record_alerts\nWHERE status = 'processing'\n  AND (\n    processing_started_at IS NULL\n    OR processing_started_at < now() - interval '10 minutes'\n  )\nORDER BY processing_started_at NULLS FIRST, id;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        928,
+        80
+      ],
+      "id": "683d50e8-47e4-4fbe-8b59-1470065296a8",
+      "name": "查詢處理逾時通知",
+      "credentials": {
+        "postgres": {
+          "id": "GQN6ok268GaAjPWR",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "查詢待發送通知快照",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "查詢目前服務紀錄",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "查詢目前服務紀錄": {
+      "main": [
+        [
+          {
+            "node": "確認紀錄版本一致",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "確認紀錄版本一致": {
+      "main": [
+        []
+      ]
+    },
+    "標記通知處理中": {
+      "main": [
+        [
+          {
+            "node": "確認通知已取得處理權",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "準備異常通知內容": {
+      "main": [
+        [
+          {
+            "node": "發送LINE異常通知",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "發送LINE異常通知": {
+      "main": [
+        [
+          {
+            "node": "標記通知已發送",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "確認通知紀錄已建立": {
+      "main": [
+        [
+          {
+            "node": "標記通知處理中",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "確認通知已取得處理權": {
+      "main": [
+        [
+          {
+            "node": "準備異常通知內容",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "查詢待發送通知快照": {
+      "main": [
+        [
+          {
+            "node": "確認通知紀錄已建立",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "查詢待補送通知",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "查詢待補送通知": {
+      "main": [
+        [
+          {
+            "node": "標記通知處理中",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ea77e8fa-55c1-4294-a5ed-4c52e9f974b1",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "DooYlRcWAmHGVMj0",
+  "tags": []
+}
