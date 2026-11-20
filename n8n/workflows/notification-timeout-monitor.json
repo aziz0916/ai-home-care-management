@@ -1,0 +1,140 @@
+﻿{
+    "name":  "CareFlow AI_通知處理逾時監控",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "rule":  {
+                                                      "interval":  [
+                                                                       {
+                                                                           "field":  "minutes",
+                                                                           "minutesInterval":  10
+                                                                       }
+                                                                   ]
+                                                  }
+                                     },
+                      "type":  "n8n-nodes-base.scheduleTrigger",
+                      "typeVersion":  1.3,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "id":  "294efafd-2bb8-48a3-af33-c52d8928f3a7",
+                      "name":  "Schedule Trigger"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "SELECT id, service_record_id, content_version,\n       processing_started_at\nFROM public.service_record_alerts\nWHERE status = \u0027processing\u0027\n  AND (\n    processing_started_at IS NULL\n    OR processing_started_at \u003c now() - interval \u002710 minutes\u0027\n  )\nORDER BY processing_started_at NULLS FIRST, id;",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.postgres",
+                      "typeVersion":  2.6,
+                      "position":  [
+                                       208,
+                                       0
+                                   ],
+                      "id":  "b708232c-a7a3-4556-b85f-6d2b146ddeee",
+                      "name":  "查詢處理逾時通知"
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "e194784c-cf78-4860-b3de-114f52be0c03",
+                                                                                     "name":  "notification_message",
+                                                                                     "value":  "={{ `【通知處理逾時提醒】\n通知紀錄 ID：${$json.id}\n服務紀錄 ID：${$json.service_record_id}\n內容版本：${$json.content_version}\n處理開始時間：${$json.processing_started_at ?? \u0027未記錄\u0027}\n請檢查通知是否已送達，再決定如何處理。` }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       416,
+                                       0
+                                   ],
+                      "id":  "51715042-dd4a-4aee-a6e2-d2008a64b2d9",
+                      "name":  "準備逾時提醒內容"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://api.line.me/v2/bot/message/push",
+                                         "authentication":  "genericCredentialType",
+                                         "genericAuthType":  "httpCustomAuth",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ {\n  messages: [\n    {\n      type: \u0027text\u0027,\n      text: $json.notification_message\n    }\n  ]\n} }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.4,
+                      "position":  [
+                                       608,
+                                       0
+                                   ],
+                      "id":  "e9887fda-09d9-40de-9ea9-60d6820d4e70",
+                      "name":  "發送LINE逾時提醒"
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Schedule Trigger":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "查詢處理逾時通知",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "查詢處理逾時通知":  {
+                                         "main":  [
+                                                      [
+                                                          {
+                                                              "node":  "準備逾時提醒內容",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ]
+                                                  ]
+                                     },
+                        "準備逾時提醒內容":  {
+                                         "main":  [
+                                                      [
+                                                          {
+                                                              "node":  "發送LINE逾時提醒",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ]
+                                                  ]
+                                     }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "89b104f9-6868-49ce-b590-2bffdaea110d",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true
+             },
+    "id":  "miHSVljFjq6hfxi0",
+    "tags":  [
+
+             ]
+}
