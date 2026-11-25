@@ -72,3 +72,5 @@ docker-compose.override.yml
 
 # Track safe PostgreSQL initialization scripts
 !docker/postgres/init/*.sql
+# Track the reviewed abnormal handling trigger
+!docs/abnormal-handling-trigger.sql
