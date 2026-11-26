@@ -35,6 +35,29 @@
 當個案、服務日期、服務類型、服務分鐘數、備註、跌倒狀態或異常說明變更時，
 資料庫觸發器會將內容版本加 1。僅更新 AI 摘要不會觸發此加版條件。
 
+### AI 摘要失效與重新產生
+
+服務內容變更時，資料庫觸發器會增加 `content_version`，並將：
+
+- `ai_summary_status` 設為 `pending`（待產生）。
+- `ai_review_status` 設為 `pending`（待審核）。
+- `ai_review_comment` 清空；目前不保留舊審核意見歷史。
+
+觸發器 SQL 位於 `docs/service-record-summary-invalidation.sql`，
+須在 `service_records` 表及相關欄位建立後執行。
+
+NocoBase 的「服務紀錄修改後處理 AI 摘要」工作流程會呼叫 n8n。
+n8n 工作流程範例位於
+`n8n/workflows/service-record-summary-regenerate.json`。
+
+n8n 回寫摘要時，會比對紀錄 ID 與產生摘要時的內容版本；
+版本仍相符時才寫入摘要並將產生狀態設為 `completed`。
+此流程不發送 LINE 異常通知。
+
+匯入其他 n8n 環境後，需重新指定 Webhook Header Auth、Gemini
+及 PostgreSQL 憑證，並依環境設定 NocoBase 工作流程的請求網址與標頭。
+請勿將密鑰或 Token 寫入工作流程檔案。
+
 ## 服務紀錄異常變更通知
 
 `service_record_alerts` 記錄跌倒狀態或異常說明的變更快照。
