@@ -1,0 +1,377 @@
+﻿{
+    "name":  "CareFlow AI_服務紀錄修改後重新產生摘要",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "service-record-summary-regenerate",
+                                         "authentication":  "headerAuth",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2.1,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "id":  "255a65da-edfd-441b-ac64-3143f23d817a",
+                      "name":  "Webhook",
+                      "webhookId":  "2acc3c29-533c-4c56-887a-f02db70577f4",
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "R3N6oI3I9iP0Va8g",
+                                                                 "name":  "CareFlow Webhook Authentication"
+                                                             }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "6221e41c-0e5b-494e-9c3d-c33636e45d69",
+                                                                                     "name":  "record_id",
+                                                                                     "value":  "={{ $json.body.record_id }}",
+                                                                                     "type":  "number"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "062e0459-568c-46fb-b32a-58738169d848",
+                                                                                     "name":  "client_name",
+                                                                                     "value":  "={{ $json.body.client_name }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "628034a8-b454-4aa5-a7bf-cfe4299de01f",
+                                                                                     "name":  "service_date",
+                                                                                     "value":  "={{ $json.body.service_date }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "19b2ead2-bde3-4b30-8ebd-7fba852d3080",
+                                                                                     "name":  "service_type",
+                                                                                     "value":  "={{ $json.body.service_type }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "facf9e08-dd34-4efa-972f-ca87a2a55b2d",
+                                                                                     "name":  "service_minutes",
+                                                                                     "value":  "={{ $json.body.service_minutes }}",
+                                                                                     "type":  "number"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "288c449d-1029-4d53-98e5-c01682879db4",
+                                                                                     "name":  "service_notes",
+                                                                                     "value":  "={{ $json.body.service_notes }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "8e5a39ec-1424-426a-bdf9-cc8683dcf012",
+                                                                                     "name":  "fall",
+                                                                                     "value":  "={{ $json.body.fall }}",
+                                                                                     "type":  "boolean"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "a753c230-44e3-41e1-b514-5e6d4df71b18",
+                                                                                     "name":  "abnormal_description",
+                                                                                     "value":  "={{ $json.body.abnormal_description }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "684c5a5b-d9a9-46b7-b8ab-4487348139b1",
+                                                                                     "name":  "content_version",
+                                                                                     "value":  "={{ $json.body.content_version }}",
+                                                                                     "type":  "number"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       208,
+                                       0
+                                   ],
+                      "id":  "d5d9b19a-943d-4538-8ab0-4d12bd23463d",
+                      "name":  "整理服務紀錄資料"
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "4d890c8c-029d-408c-9b90-f0f6a9229f8c",
+                                                                                     "name":  "ai_prompt",
+                                                                                     "value":  "={{ `你是居家照護服務紀錄助理。請根據以下資料產生一段專業、客觀、精簡的繁體中文照護摘要，限80字以內。不得虛構資料，也不要提供醫療診斷。\n\n個案：${$json.client_name}\n服務日期：${$json.service_date}\n服務類型：${$json.service_type}\n服務分鐘數：${$json.service_minutes}\n服務內容與備註：${$json.service_notes || \u0027無\u0027}\n是否跌倒：${$json.fall ? \u0027是\u0027 : \u0027否\u0027}\n異常說明：${$json.abnormal_description || \u0027未填寫\u0027}\n\n服務類型代碼請依照以下對照使用中文名稱：personal_care=身體照顧、housekeeping=家務協助、meal_service=備餐服務、medical_escort=陪同就醫、companionship=陪伴服務、other=其他服務；若代碼不在清單中，請保留原始值，不要猜測。\n服務日期請直接使用上方提供的原始格式（例如 2026-11-10），不要轉換成中文年月日。\n異常說明若為「未填寫」，表示沒有提供資料，不代表沒有異常；請勿推論或宣稱無異常狀況。僅能摘要上方資料中明確記載的事實。未記載的通報、聯繫、醫療處置、後續追蹤或其他行動，不得推測、補寫或宣稱已完成。若資料不足，請省略相關內容。只輸出摘要內容，不要加上「摘要：」等標題。` }}",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "includeOtherFields":  true,
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       416,
+                                       0
+                                   ],
+                      "id":  "7c6cdeb5-4b47-4be9-8fd7-34e6995b78d1",
+                      "name":  "建立AI提示詞"
+                  },
+                  {
+                      "parameters":  {
+                                         "promptType":  "define",
+                                         "text":  "={{ $json.ai_prompt }}",
+                                         "batching":  {
+
+                                                      }
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.chainLlm",
+                      "typeVersion":  1.9,
+                      "position":  [
+                                       624,
+                                       0
+                                   ],
+                      "id":  "577e5174-072f-4cea-be57-a3d00c0593c1",
+                      "name":  "產生AI照護摘要",
+                      "retryOnFail":  true,
+                      "maxTries":  5,
+                      "waitBetweenTries":  5000
+                  },
+                  {
+                      "parameters":  {
+                                         "modelName":  "models/gemini-3.5-flash-lite",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       624,
+                                       192
+                                   ],
+                      "id":  "dd37c15c-66cf-47bd-aecb-ef08279f6ba9",
+                      "name":  "Google Gemini Chat Model",
+                      "credentials":  {
+                                          "googlePalmApi":  {
+                                                                "id":  "ST2doSPaz4VjVZza",
+                                                                "name":  "Google Gemini(PaLM) Api account"
+                                                            }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "82a7bb76-c822-4837-9242-41c79935525b",
+                                                                                     "name":  "record_id",
+                                                                                     "value":  "={{ $(\u0027建立AI提示詞\u0027).item.json.record_id }}",
+                                                                                     "type":  "number"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "971e1010-e8e9-4c27-a4b4-72688be40a65",
+                                                                                     "name":  "ai_summary",
+                                                                                     "value":  "={{ $json.text }}",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "6e51b77b-85a1-4da3-ab31-d447be6b9a83",
+                                                                                     "name":  "content_version",
+                                                                                     "value":  "={{ $(\u0027建立AI提示詞\u0027).item.json.content_version }}",
+                                                                                     "type":  "number"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.4,
+                      "position":  [
+                                       976,
+                                       0
+                                   ],
+                      "id":  "db0ff900-149b-4948-90d9-7247d269d3f9",
+                      "name":  "整理AI摘要結果"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "WITH updated AS (\n  UPDATE public.service_records\n  SET ai_summary = $1,\n    ai_summary_status = \u0027completed\u0027\n  WHERE id = $2\n    AND content_version = $3\n  RETURNING id\n)\nSELECT COUNT(*) AS updated_count FROM updated;",
+                                         "options":  {
+                                                         "queryReplacement":  "={{ [\n  $json.ai_summary,\n  $json.record_id,\n  $json.content_version\n] }}"
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.postgres",
+                      "typeVersion":  2.6,
+                      "position":  [
+                                       1168,
+                                       -64
+                                   ],
+                      "id":  "ff7cfab3-8e5b-411a-9e0d-5e2cee99461d",
+                      "name":  "Execute a SQL query",
+                      "credentials":  {
+                                          "postgres":  {
+                                                           "id":  "GQN6ok268GaAjPWR",
+                                                           "name":  "Postgres account"
+                                                       }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  3
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "2f69efa6-6340-4e8a-9e36-95e6d397681a",
+                                                                                   "leftValue":  "={{ $json.updated_count }}",
+                                                                                   "rightValue":  "1",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "equals",
+                                                                                                    "name":  "filter.operator.equals"
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.3,
+                      "position":  [
+                                       1376,
+                                       -64
+                                   ],
+                      "id":  "cf8ed38c-1f13-483a-99b3-442d0caac9f1",
+                      "name":  "If"
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Webhook":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "整理服務紀錄資料",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    },
+                        "整理服務紀錄資料":  {
+                                         "main":  [
+                                                      [
+                                                          {
+                                                              "node":  "建立AI提示詞",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ]
+                                                  ]
+                                     },
+                        "建立AI提示詞":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "產生AI照護摘要",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    },
+                        "Google Gemini Chat Model":  {
+                                                         "ai_languageModel":  [
+                                                                                  [
+                                                                                      {
+                                                                                          "node":  "產生AI照護摘要",
+                                                                                          "type":  "ai_languageModel",
+                                                                                          "index":  0
+                                                                                      }
+                                                                                  ]
+                                                                              ]
+                                                     },
+                        "產生AI照護摘要":  {
+                                         "main":  [
+                                                      [
+                                                          {
+                                                              "node":  "整理AI摘要結果",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ]
+                                                  ]
+                                     },
+                        "整理AI摘要結果":  {
+                                         "main":  [
+                                                      [
+                                                          {
+                                                              "node":  "Execute a SQL query",
+                                                              "type":  "main",
+                                                              "index":  0
+                                                          }
+                                                      ]
+                                                  ]
+                                     },
+                        "Execute a SQL query":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "If",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "If":  {
+                                   "main":  [
+                                                [
+
+                                                ]
+                                            ]
+                               }
+                    },
+    "active":  true,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate",
+                     "timeSavedMode":  "fixed",
+                     "saveDataErrorExecution":  "all",
+                     "saveDataSuccessExecution":  "none",
+                     "saveExecutionProgress":  false,
+                     "saveManualExecutions":  true,
+                     "callerPolicy":  "workflowsFromSameOwner",
+                     "availableInMCP":  false
+                 },
+    "versionId":  "2545db66-0794-40c5-8ff7-37773fdc8080",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "a06ff3205e10a88c11f6d2328cfb674120467897ba76a9453537ceb300e6d049"
+             },
+    "id":  "wGbjBEMVzDqEisNg",
+    "tags":  [
+
+             ]
+}
