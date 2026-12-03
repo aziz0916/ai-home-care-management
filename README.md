@@ -7,7 +7,7 @@
 
 ## Project Status
 
-目前已發布 **v1.1.0 – MVP Hardening & Role-Based Access**；已完成角色權限控管、FlutterFlow 穩定性強化，以及異常事件通知流程驗證。
+目前已發布 **v1.3.0 – Vital Signs & Care Review**；已完成生命徵象紀錄、AI 摘要審核與異常處理狀態管理，並加入服務內容修改後的摘要重產與版本保護。
 
 - [x] Docker Compose 開發環境
 - [x] PostgreSQL、NocoBase、n8n、Mailpit
@@ -165,7 +165,7 @@ Android Emulator 連接本機 NocoBase 時，可使用 `http://10.0.2.2:13001`�
 ### v1.2.0
 - [x] 服務排程管理、服務狀態更新與 FlutterFlow「服務排程清單」
 
-### v1.3.0（準備發布）
+### v1.3.0（已發布）
 - [x] 血壓、脈搏、體溫等生命徵象紀錄
 - [x] AI 摘要審核及異常處理狀態管理
 
